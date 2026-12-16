@@ -1,4 +1,4 @@
-/* Version: V_09_a | production_9_16_0 - 16.12. 2026 - 04:39:37 */
+/* Version: V_09_a | production_9_16_0 - 16.12. 2026 - 18:36:22 */
 /* Prechod jadra Prebidu: v cyklu reloadingu po cyklu na jinem jadru vycistit pbjs a pbjsChunk a pouzit config tohoto masteru */
 (function(){
     try{
@@ -26,9 +26,9 @@
         };
         imHbCsWrap = function(n){
             try{
-                if(n && (n.tagName === "SCRIPT") && (n.id === "imHbConfig") && n.src && imHbCsRe.test(n.src) && (n.src.indexOf("/HBsetup_wwwmeteocentrumcz_Meteocentrum_cz__od_15_12_2_26____SAS_prebid___aws_9_16_2026_12_16_0439.min.js") < 0)){
+                if(n && (n.tagName === "SCRIPT") && (n.id === "imHbConfig") && n.src && imHbCsRe.test(n.src) && (n.src.indexOf("/HBsetup_wwwmeteocentrumcz_Meteocentrum_cz__od_15_12_2_26____SAS_prebid___aws_9_16_2026_12_16_1836.min.js") < 0)){
                     var imHbCsOld = n.src;
-                    n.src = n.src.replace(imHbCsRe, function(m0, p1, p2){ return p1 + "HBsetup_wwwmeteocentrumcz_Meteocentrum_cz__od_15_12_2_26____SAS_prebid___aws_9_16_2026_12_16_0439" + p2; });
+                    n.src = n.src.replace(imHbCsRe, function(m0, p1, p2){ return p1 + "HBsetup_wwwmeteocentrumcz_Meteocentrum_cz__od_15_12_2_26____SAS_prebid___aws_9_16_2026_12_16_1836" + p2; });
                     //delete imHbCsHead.appendChild;
                     imHbCsRestore();
                     if(imHbCsDebug){ console.log("imHb: config predchoziho cyklu presmerovan", imHbCsOld, "->", n.src); }
@@ -334,7 +334,7 @@ pbjs.onEvent('bidRequested', function(data){
                                     }
                                 }
                                 let sasKeyword = sasKeywordList.map(function(sasKwPart){ return encodeURIComponent(sasKwPart); }).join(',');
-                                /* Vzdy rovnou /lserver/: SAS pozadavek bez cookie mid (se souhlasem vzdy, bez nej u noveho navstevnika) presmeruje (302) na /lserver/, ktery mid nastavi a odpovi; primym volanim odpada jedno kolo site. Cookies jen pri showname=consent (withCredentials nize), bez nich prohlizec cookie z odpovedi neulozi. */
+                                /* Vzdy rovnou /lserver/: SAS pozadavek bez cookie mid (se souhlasem vzdy, bez nej u noveho navstevnika) presmeruje (302) na /lserver/, ktery se mid pokusi nastavit a odpovi; primym volanim odpada jedno kolo site. Pozadavek jde vzdy bez cookies (bez withCredentials), prohlizec proto cookie z odpovedi neulozi. */
                                 const url = 'https://a.iprima.cz/iprima/lserver/tserver/ball/viewid='+viewid+'/random='+random+'/site='+site+'/section='+section+'/area='+area+'/size='+size+mixWidthAndHeight+'/keyword='+sasKeyword+'/consent='+consent+'/gdpr=1/showname='+showname;
                                 if(hbUrlParams.has('pbjs_debug')){
                                     console.log('PRIMA_ADAPTER url', url);
@@ -344,7 +344,7 @@ pbjs.onEvent('bidRequested', function(data){
                                 if(hbUrlParams.has('pbjs_debug')){
                                     console.log('sasAsync if XMLHttpRequest async');
                                 }
-                                /* fetch se nepouziva: odpoved (let answer) zustava jen v tomto bloku a ke zpracovani nize se nedostane. Asynchronni XHR posila GET; cookies domeny iprima.cz (napr. mid) jen pri showname=consent, jinak bez cookies. Synchronni vetev posila vzdy bez cookies. */
+                                /* fetch se nepouziva: odpoved (let answer) zustava jen v tomto bloku a ke zpracovani nize se nedostane. Asynchronni i synchronni XHR posila GET vzdy bez cookies (bez withCredentials), i pri showname=consent. */
                                 //const response = await fetch(url, {
                                 //    //credentials: 'include'
                                 //    credentials: (showname === 'consent') ? 'include' : 'omit' // cookies iPrimy jen se souhlasem
@@ -354,10 +354,10 @@ pbjs.onEvent('bidRequested', function(data){
                                 var answer = await new Promise(function(iprimaResolve){
                                     var sasXhr = new XMLHttpRequest();
                                     sasXhr.open('GET', url, true);
-                                    if(showname === 'consent'){
-                                        /* SAS odpovida s Access-Control-Allow-Credentials: true a Access-Control-Allow-Origin = origin webu */
-                                        sasXhr.withCredentials = true;
-                                    }
+                                    /* withCredentials vyrazeno: cookies iPrimy (mid) neposilame ani pri souhlasu s ucelem 1 TCF. iPrima neni registrovany dodavatel TCF (v GVL nema ID, 9996 v generatoru je vymyslene), souhlas s ni jako dodavatelem tedy nelze overit. /lserver/ odpovida i bez cookie rovnou 200 (bez 302). Navrat: odkomentovat 3 radky nize; SAS odpovida s Access-Control-Allow-Credentials: true a Access-Control-Allow-Origin = origin webu. */
+                                    //if(showname === 'consent'){
+                                    //    sasXhr.withCredentials = true;
+                                    //}
                                     if(bidderRequest.timeout > 0){
                                         sasXhr.timeout = bidderRequest.timeout;
                                     }
@@ -796,7 +796,7 @@ var imHbWonBids = imHbWonBids || [];
 var imHbAsocPlacementMidEnable = imHbAsocPlacementMidEnable || [];
 var imHbPlacementEnable = imHbPlacementEnable || [];
 
-            function imGetCookie(name) {var v = document.cookie.match('(^|;) ?' + name + '=([^;]*)(;|$)'); return v ? v[2] : null;}; function imSetCookie(name,value,days){var d=new Date;d.setTime(d.getTime()+24*60*60*1000*days);document.cookie=name+'='+value+';domain=.off;path=/;expires='+d.toGMTString();};function imTestingParam(t){var n=null,e=[];return location.search.substr(1).split('&').forEach(function(o){(e=o.split('='))[0]===t&&(n=decodeURIComponent(e[1]))}),n};var imtesting = imTestingParam('imtesting');if(imtesting=='start'){imSetCookie('imtesting','dev',1);}if(imtesting=='stop'){imSetCookie('imtesting', '', -1);}function imRemoveTestInfo(){document.getElementById('imtestingInfo').remove();}function imHbUploadConfig(){if(imGetCookie('imtesting')){document.getElementById('imtestingInfo')&&document.getElementById('imtestingInfo').remove();var infoImTesting=document.createElement('div');infoImTesting.id='imtestingInfo',infoImTesting.innerHTML='<a href="https://iprima-hb.impressionmedia.cz/administrace/pages/weby.php?openId=0" style="text-derocation:none; color:white;">TESTING MODE</a><span onclick="imRemoveTestInfo();" style="cursor: pointer;border: 1px solid white;border-radius: 20px 2px 2px;padding: 4px 6px 1px 10px;position: absolute; bottom: 2px;right: 2px;">X</span>',infoImTesting.style.cssText="font-size:12px;line-height:18px;z-index:999999;position:fixed;bottom:3px;right:3px;margin-top:-30px;padding:65px 15px 50px 45px;background:#0000003d;color:white;border-radius:3px;border-top-left-radius:200px;border:1px solid white;box-shadow:1px 1px 1px black;",document.body.appendChild(infoImTesting);;var imConfigId = '0'; var imConfigName = 'HBsetup_off'}else{var imConfigId = '10086'; var imConfigName = 'HBsetup_wwwmeteocentrumcz_Meteocentrum_cz__od_15_12_2_26____SAS_prebid___aws_9_16_2026_12_16_0439'};var imHbScript = document.createElement('script');imHbScript.type = 'text/javascript';imHbScript.id = 'imHbConfig';var imHbRandomParam = Math.floor(Math.random() * 10000) + 1;imHbScript.src = 'https://cdn.jsdelivr.net/gh/HB-3-CDN/js/tmp/js/'+imConfigId+'/'+imConfigName+'.min.js?imHbRandomParam='+imHbRandomParam;document.getElementsByTagName('head')[0].appendChild(imHbScript);}setTimeout(function(){imHbUploadConfig();}, 10);
+            function imGetCookie(name) {var v = document.cookie.match('(^|;) ?' + name + '=([^;]*)(;|$)'); return v ? v[2] : null;}; function imSetCookie(name,value,days){var d=new Date;d.setTime(d.getTime()+24*60*60*1000*days);document.cookie=name+'='+value+';domain=.off;path=/;expires='+d.toGMTString();};function imTestingParam(t){var n=null,e=[];return location.search.substr(1).split('&').forEach(function(o){(e=o.split('='))[0]===t&&(n=decodeURIComponent(e[1]))}),n};var imtesting = imTestingParam('imtesting');if(imtesting=='start'){imSetCookie('imtesting','dev',1);}if(imtesting=='stop'){imSetCookie('imtesting', '', -1);}function imRemoveTestInfo(){document.getElementById('imtestingInfo').remove();}function imHbUploadConfig(){if(imGetCookie('imtesting')){document.getElementById('imtestingInfo')&&document.getElementById('imtestingInfo').remove();var infoImTesting=document.createElement('div');infoImTesting.id='imtestingInfo',infoImTesting.innerHTML='<a href="https://iprima-hb.impressionmedia.cz/administrace/pages/weby.php?openId=0" style="text-derocation:none; color:white;">TESTING MODE</a><span onclick="imRemoveTestInfo();" style="cursor: pointer;border: 1px solid white;border-radius: 20px 2px 2px;padding: 4px 6px 1px 10px;position: absolute; bottom: 2px;right: 2px;">X</span>',infoImTesting.style.cssText="font-size:12px;line-height:18px;z-index:999999;position:fixed;bottom:3px;right:3px;margin-top:-30px;padding:65px 15px 50px 45px;background:#0000003d;color:white;border-radius:3px;border-top-left-radius:200px;border:1px solid white;box-shadow:1px 1px 1px black;",document.body.appendChild(infoImTesting);;var imConfigId = '0'; var imConfigName = 'HBsetup_off'}else{var imConfigId = '10086'; var imConfigName = 'HBsetup_wwwmeteocentrumcz_Meteocentrum_cz__od_15_12_2_26____SAS_prebid___aws_9_16_2026_12_16_1836'};var imHbScript = document.createElement('script');imHbScript.type = 'text/javascript';imHbScript.id = 'imHbConfig';var imHbRandomParam = Math.floor(Math.random() * 10000) + 1;imHbScript.src = 'https://cdn.jsdelivr.net/gh/HB-3-CDN/js/tmp/js/'+imConfigId+'/'+imConfigName+'.min.js?imHbRandomParam='+imHbRandomParam;document.getElementsByTagName('head')[0].appendChild(imHbScript);}setTimeout(function(){imHbUploadConfig();}, 10);
     var selection = !!document.body && document.body.getAttribute('data-hbmasterscript') !== null;
     if (selection) {       
         hbmasterscript = document.body.getAttribute('data-hbmasterscript'); 
